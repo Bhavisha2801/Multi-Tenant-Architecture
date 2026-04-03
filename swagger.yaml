@@ -1,0 +1,219 @@
+openapi: 3.0.3
+info:
+  title: SaaS Application API
+  description: API documentation for SaaS user and organization management system
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3001
+    description: Local Development Server
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+
+    RegisterRequest:
+      type: object
+      required:
+        - name
+        - email
+        - password
+        - organizationName
+      properties:
+        name:
+          type: string
+          example: Bhavisha Nayi
+        email:
+          type: string
+          example: bhavishanayi2@gmail.com
+        password:
+          type: string
+          example: StrongPassword123
+        organizationName:
+          type: string
+          example: Bhavisha Tech
+
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          example: user@example.com
+        password:
+          type: string
+          example: StrongPassword123
+
+    InviteUserRequest:
+      type: object
+      required:
+        - name
+        - email
+        - role
+      properties:
+        name:
+          type: string
+          example: Joey Member
+        email:
+          type: string
+          example: joeyuser3@gmail.com
+        role:
+          type: string
+          enum:
+            - owner
+            - member
+          example: member
+
+    SetPasswordRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          example: joeyuser3@gmail.com
+        password:
+          type: string
+          example: StrongPassword123
+
+paths:
+
+  /api/register:
+    post:
+      summary: Register a new organization owner
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: User registered successfully
+        '400':
+          description: Invalid request
+
+  /api/login:
+    post:
+      summary: Login user and generate JWT token
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+        '401':
+          description: Invalid credentials
+
+  /user:
+    get:
+      summary: Get logged-in user details
+      tags:
+        - User
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User data retrieved successfully
+        '401':
+          description: Unauthorized
+  
+  /users:
+    get:
+      summary: Get all users in the organization
+      tags:
+        - User
+      security:
+        - bearerAuth: []
+      responses:
+      '200':
+        description: List of users retrieved successfully
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    example: 123456
+                  name:
+                    type: string
+                    example: Joey Member
+                  email:
+                    type: string
+                    example: joeyuser3@gmail.com
+                  role:
+                    type: string
+                    example: member
+      '401':
+        description: Unauthorized
+
+  /user/invite:
+    post:
+      summary: Invite a user and send email with invite link
+      description: >
+        Creates a new user with an invite token and sends an email containing
+        an invite link to set password and join the organization.
+      tags: [User]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteUserRequest'
+      responses:
+        '201':
+          description: User invited successfully and email sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: User invited successfully
+                  inviteLink:
+                    type: string
+                    example: http://localhost:3000/accept-invite/abc123token
+        '400':
+          description: User already exists
+        '401':
+          description: Unauthorized
+
+  /user/set-password:
+    post:
+      summary: Set password for invited user
+      tags: [User]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetPasswordRequest'
+      responses:
+        '200':
+          description: Password set successfully
+        '400':
+          description: Invalid request
